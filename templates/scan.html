@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Get WiFi Access — PayWave</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #0a0a0f; --surface: #13131a; --card: #1a1a24;
+  --accent: #00e5ff; --accent2: #7c3aed;
+  --text: #f0f0f8; --muted: #6b6b8a;
+  --success: #00e676; --border: rgba(255,255,255,0.07);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+
+.bg-grid {
+  position:fixed; inset:0; z-index:0;
+  background-image: linear-gradient(rgba(0,229,255,0.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,229,255,0.025) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+.bg-glow {
+  position:fixed; bottom:-100px; right:-100px; z-index:0;
+  width:500px; height:500px;
+  background:radial-gradient(ellipse,rgba(124,58,237,0.1) 0%,transparent 70%);
+  pointer-events:none;
+}
+
+.page { position:relative; z-index:5; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 20px; }
+
+.shop-header { text-align:center; margin-bottom:32px; }
+.shop-badge {
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(0,229,255,0.08); border:1px solid rgba(0,229,255,0.2);
+  padding:6px 16px; border-radius:100px; font-size:11px; font-weight:600;
+  color:var(--accent); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:16px;
+}
+.shop-name { font-family:'Syne',sans-serif; font-size:26px; font-weight:800; margin-bottom:6px; }
+.shop-sub { color:var(--muted); font-size:14px; }
+
+.main-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:36px 32px;
+  width:100%; max-width:420px;
+  text-align:center;
+}
+
+.state { display:none; }
+.state.active { display:block; }
+
+.wifi-icon { font-size:60px; margin-bottom:16px; animation:float 3s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+.idle-title { font-family:'Syne',sans-serif; font-size:22px; font-weight:800; margin-bottom:10px; }
+.idle-desc { color:var(--muted); font-size:14px; line-height:1.6; margin-bottom:28px; }
+
+.info-pills { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:28px; }
+.pill {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:100px; padding:6px 14px; font-size:12px; color:var(--muted);
+  display:flex; align-items:center; gap:5px;
+}
+.pill span { color:var(--text); font-weight:500; }
+
+.connect-btn {
+  width:100%; padding:16px; background:var(--accent); color:#000;
+  border:none; border-radius:12px; font-size:16px; font-weight:700;
+  cursor:pointer; box-shadow:0 0 30px rgba(0,229,255,0.2);
+}
+
+.spinner {
+  width:52px; height:52px; border:3px solid var(--border);
+  border-top-color:var(--accent); border-radius:50%;
+  animation:spin 0.8s linear infinite; margin:0 auto 20px;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+.timer-ring { width:120px; height:120px; margin:0 auto 20px; position:relative; }
+.timer-ring svg { transform:rotate(-90deg); }
+.timer-ring-bg { fill:none; stroke:var(--surface); stroke-width:8; }
+.timer-ring-prog { fill:none; stroke:var(--accent); stroke-width:8; stroke-linecap:round; }
+
+.timer-text { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.timer-mins { font-family:'Syne'; font-size:28px; font-weight:800; }
+.timer-label { font-size:10px; color:var(--muted); }
+
+.wifi-creds {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:12px; padding:16px; margin-bottom:20px; text-align:left;
+}
+.cred-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.cred-key { font-size:11px; color:var(--muted); text-transform:uppercase; }
+.cred-val { font-size:13px; font-family:monospace; }
+
+.copy-btn {
+  background:rgba(0,229,255,0.08); border:1px solid rgba(0,229,255,0.2);
+  color:var(--accent); padding:3px 8px; border-radius:5px; font-size:10px;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="page">
+
+<div class="state active" id="state-idle">
+  <div class="wifi-icon">📶</div>
+  <div class="idle-title">No signal to pay?</div>
+  <button class="connect-btn" onclick="requestAccess()">Get WiFi Access →</button>
+</div>
+
+<div class="state" id="state-active">
+
+  <div class="timer-ring">
+    <svg width="120" height="120">
+      <circle class="timer-ring-bg" cx="60" cy="60" r="52"/>
+      <circle class="timer-ring-prog" id="timerCircle" cx="60" cy="60" r="52"/>
+    </svg>
+    <div class="timer-text">
+      <div class="timer-mins" id="timerDisplay">5:00</div>
+      <div class="timer-label">REMAINING</div>
+    </div>
+  </div>
+
+  <div class="wifi-creds">
+    <div class="cred-row">
+      <span class="cred-key">Network</span>
+      <span class="cred-val" id="credSSID">—</span>
+      <button class="copy-btn" onclick="copyText('credSSID')">Copy</button>
+    </div>
+
+    <!-- 🔥 ACCESS CODE -->
+    <div class="cred-row">
+      <span class="cred-key">Access Code</span>
+      <span class="cred-val" id="credCode">—</span>
+      <button class="copy-btn" onclick="copyText('credCode')">Copy</button>
+    </div>
+
+  </div>
+
+</div>
+
+</div>
+
+<script>
+
+async function requestAccess() {
+  const res = await fetch('/api/session/create', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({shop_id:"SHOP001"})
+  });
+  const data = await res.json();
+
+  document.getElementById('credSSID').innerText = data.wifi_ssid;
+  document.getElementById('credCode').innerText = data.access_code;
+
+  document.getElementById('state-idle').classList.remove('active');
+  document.getElementById('state-active').classList.add('active');
+
+  let t = 300;
+  setInterval(()=>{
+    let m = Math.floor(t/60);
+    let s = t%60;
+    document.getElementById('timerDisplay').innerText = m+":"+s;
+    t--;
+  },1000);
+}
+
+function copyText(id){
+  navigator.clipboard.writeText(document.getElementById(id).innerText);
+}
+
+</script>
+
+</body>
+</html>

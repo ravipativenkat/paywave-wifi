@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Shopkeeper Dashboard — PayWave WiFi</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f; --surface: #13131a; --card: #1a1a24;
+    --accent: #00e5ff; --accent2: #7c3aed;
+    --text: #f0f0f8; --muted: #6b6b8a; --success: #00e676;
+    --danger: #ff5252; --border: rgba(255,255,255,0.07);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(0,229,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* NAV */
+  nav {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 40px; border-bottom: 1px solid var(--border);
+  }
+  .logo { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .nav-back { color: var(--muted); text-decoration: none; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .nav-back:hover { color: var(--text); }
+
+  /* LAYOUT */
+  .container { position: relative; z-index: 5; max-width: 1100px; margin: 0 auto; padding: 40px 24px; }
+  .page-title { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+  .page-sub { color: var(--muted); font-size: 14px; margin-bottom: 40px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px; }
+  @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* CARDS */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700;
+    margin-bottom: 20px; display: flex; align-items: center; gap: 8px;
+  }
+
+  /* FORM */
+  .form-group { margin-bottom: 16px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.05em; text-transform: uppercase; }
+  input {
+    width: 100%; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 11px 14px; color: var(--text); font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.2s;
+  }
+  input:focus { outline: none; border-color: rgba(0,229,255,0.4); }
+  .btn {
+    width: 100%; padding: 13px; border-radius: 10px;
+    font-weight: 700; font-size: 14px; cursor: pointer;
+    border: none; transition: all 0.2s;
+  }
+  .btn-accent { background: var(--accent); color: #000; }
+  .btn-accent:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn-outline { background: transparent; color: var(--accent); border: 1px solid rgba(0,229,255,0.3); margin-top: 10px; }
+  .btn-outline:hover { background: rgba(0,229,255,0.05); }
+
+  /* QR BOX */
+  .qr-box {
+    background: #fff; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    width: 160px; height: 160px; margin: 0 auto 16px;
+  }
+  .qr-placeholder {
+    color: #ccc; font-size: 12px; text-align: center;
+    padding: 16px;
+  }
+  .qr-info { text-align: center; font-size: 13px; color: var(--muted); }
+  .qr-info strong { display: block; font-size: 15px; color: var(--text); margin-bottom: 4px; }
+  .qr-url { font-size: 11px; background: var(--surface); padding: 8px 12px; border-radius: 6px; margin-top: 10px; font-family: monospace; color: var(--accent); word-break: break-all; }
+
+  /* STATS */
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 32px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; text-align: center;
+  }
+  .stat-val { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; }
+  .stat-val.green { color: var(--success); }
+  .stat-val.cyan { color: var(--accent); }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* SESSIONS TABLE */
+  .sessions-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .sessions-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .sessions-header h3 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 12px 20px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 14px 20px; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 100px; font-size: 11px; font-weight: 600;
+  }
+  .badge-active { background: rgba(0,230,118,0.1); color: var(--success); }
+  .badge-expired { background: rgba(255,82,82,0.1); color: var(--danger); }
+  .live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--success); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+  /* TIMER BAR */
+  .timer-bar-wrap { background: var(--surface); border-radius: 4px; height: 4px; width: 100px; overflow: hidden; }
+  .timer-bar { height: 100%; background: var(--accent); border-radius: 4px; transition: width 1s linear; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 100;
+    background: var(--card); border: 1px solid rgba(0,229,255,0.3);
+    border-radius: 12px; padding: 14px 20px;
+    font-size: 14px; transform: translateY(80px); opacity: 0;
+    transition: all 0.3s; pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* TAB SWITCHER */
+  .tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 10px; padding: 4px; margin-bottom: 28px; width: fit-content; }
+  .tab { padding: 8px 20px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--muted); transition: all 0.2s; }
+  .tab.active { background: var(--card); color: var(--text); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<nav>
+  <div class="logo"><div class="logo-dot"></div> PayWave WiFi</div>
+  <a href="/" class="nav-back">← Back to Home</a>
+</nav>
+
+<div class="container">
+  <div class="page-title">Shopkeeper Dashboard</div>
+  <div class="page-sub">Manage your PayWave WiFi setup and monitor customer sessions</div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('setup')">Shop Setup</div>
+    <div class="tab" onclick="switchTab('monitor')">Live Monitor</div>
+    <div class="tab" onclick="switchTab('history')">Session History</div>
+  </div>
+
+  <!-- SETUP TAB -->
+  <div class="tab-content active" id="tab-setup">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🏪 Register Your Shop</div>
+        <div class="form-group">
+          <label>Shop Name</label>
+          <input type="text" id="shopName" placeholder="e.g. Sri Lakshmi General Store"/>
+        </div>
+        <div class="form-group">
+          <label>Owner Name</label>
+          <input type="text" id="ownerName" placeholder="e.g. Ravi Kumar"/>
+        </div>
+        <div class="form-group">
+          <label>WiFi SSID (Network Name)</label>
+          <input type="text" id="wifiSSID" placeholder="e.g. PayWave_MyShop"/>
+        </div>
+        <div class="form-group">
+          <label>WiFi Password</label>
+          <input type="password" id="wifiPassword" placeholder="Min 8 characters"/>
+        </div>
+        <button class="btn btn-accent" onclick="registerShop()">Register & Generate QR</button>
+        <button class="btn btn-outline" onclick="loadDemo()">Load Demo Shop (SHOP001)</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📱 Your Shop QR Code</div>
+        <div class="qr-box" id="qrBox">
+          <div class="qr-placeholder">Register your shop to generate QR code</div>
+        </div>
+        <div class="qr-info">
+          <strong id="qrShopName">—</strong>
+          <span id="qrShopId">No shop registered yet</span>
+          <div class="qr-url" id="qrUrl">—</div>
+        </div>
+        <button class="btn btn-outline" onclick="printQR()" style="margin-top:16px">🖨️ Print QR Code</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONITOR TAB -->
+  <div class="tab-content" id="tab-monitor">
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-val green" id="statActive">0</div>
+        <div class="stat-label">Active Sessions</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val cyan" id="statTotal">0</div>
+        <div class="stat-label">Total Today</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statAvgTime">5m</div>
+        <div class="stat-label">Session Duration</div>
+      </div>
+    </div>
+
+    <div class="sessions-card">
+      <div class="sessions-header">
+        <h3>🟢 Active Sessions</h3>
+        <button class="btn btn-outline" style="width:auto;padding:6px 14px;font-size:12px" onclick="loadActiveSessions()">Refresh</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Session ID</th>
+            <th>Device IP</th>
+            <th>Time Remaining</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="activeSessionsTable">
+          <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:32px">No active sessions</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div class="tab-content" id="tab-history">
+    <div class="form-group" style="max-width:320px;margin-bottom:20px">
+      <label>Shop ID</label>
+      <input type="text" id="histShopId" placeholder="e.g. SHOP001" value="SHOP001"/>
+    </div>
+    <button class="btn btn-accent" style="width:auto;padding:10px 24px;margin-bottom:24px" onclick="loadHistory()">Load History</button>
+
+    <div class="sessions-card">
+      <div class="sessions-header"><h3>📋 Session History</h3></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Session ID</th>
+            <th>Device IP</th>
+            <th>Started</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="historyTable">
+          <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:32px">Load a shop's history above</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE = window.location.origin;
+let currentQR = null;
+
+function showToast(msg, color = 'var(--accent)') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = color;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    t.classList.toggle('active', ['setup','monitor','history'][i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'monitor') loadActiveSessions();
+}
+
+async function registerShop() {
+  const name = document.getElementById('shopName').value.trim();
+  const owner = document.getElementById('ownerName').value.trim();
+  const ssid = document.getElementById('wifiSSID').value.trim();
+  const pass = document.getElementById('wifiPassword').value.trim();
+  if (!name || !owner || !ssid || !pass) { showToast('Please fill all fields', 'var(--danger)'); return; }
+
+  const res = await fetch(`${BASE}/api/shop/register`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({name, owner, wifi_ssid: ssid, wifi_password: pass})
+  });
+  const data = await res.json();
+  displayQR(data.shop_id, name);
+  showToast(`✅ Shop registered! ID: ${data.shop_id}`);
+}
+
+function loadDemo() {
+  displayQR('SHOP001', 'Sri Lakshmi General Store');
+  showToast('Demo shop loaded!');
+}
+
+function displayQR(shopId, shopName) {
+  const url = `${BASE}/scan/${shopId}`;
+  document.getElementById('qrShopName').textContent = shopName;
+  document.getElementById('qrShopId').textContent = `Shop ID: ${shopId}`;
+  document.getElementById('qrUrl').textContent = url;
+
+  const box = document.getElementById('qrBox');
+  box.innerHTML = '';
+  new QRCode(box, { text: url, width: 140, height: 140, colorDark: '#000000', colorLight: '#ffffff' });
+  currentQR = { shopId, shopName, url };
+}
+
+function printQR() {
+  if (!currentQR) { showToast('Generate a QR first', 'var(--danger)'); return; }
+  const win = window.open('', '_blank');
+  const canvas = document.querySelector('#qrBox canvas');
+  const img = canvas ? canvas.toDataURL() : '';
+  win.document.write(`
+    <html><head><title>PayWave QR - ${currentQR.shopName}</title>
+    <style>body{font-family:sans-serif;text-align:center;padding:40px}h2{margin-bottom:8px}p{color:#666;font-size:14px}img{margin:20px auto;display:block}</style>
+    </head><body>
+    <h2>${currentQR.shopName}</h2>
+    <p>Scan this QR code to get WiFi access for UPI payment</p>
+    <img src="${img}" width="200" height="200"/>
+    <p style="font-size:12px;color:#999;margin-top:12px">${currentQR.url}</p>
+    <p style="font-size:11px;color:#aaa">5-minute access • Payment apps only • Auto-disconnect</p>
+    <script>window.print();<\/script>
+    </body></html>`);
+}
+
+async function loadActiveSessions() {
+  const res = await fetch(`${BASE}/api/sessions/active`);
+  const sessions = await res.json();
+  document.getElementById('statActive').textContent = sessions.length;
+  document.getElementById('statTotal').textContent = sessions.length;
+
+  const tbody = document.getElementById('activeSessionsTable');
+  if (!sessions.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:32px">No active sessions right now</td></tr>';
+    return;
+  }
+  tbody.innerHTML = sessions.map(s => {
+    const pct = Math.round((s.remaining_seconds / 300) * 100);
+    const mins = Math.floor(s.remaining_seconds / 60);
+    const secs = s.remaining_seconds % 60;
+    return `<tr>
+      <td style="font-family:monospace;font-size:12px">${s.id}</td>
+      <td>${s.device_ip || '—'}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="timer-bar-wrap"><div class="timer-bar" style="width:${pct}%"></div></div>
+          <span style="font-size:12px;color:var(--accent)">${mins}m ${secs}s</span>
+        </div>
+      </td>
+      <td><span class="badge badge-active"><span class="live-dot"></span>Active</span></td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadHistory() {
+  const shopId = document.getElementById('histShopId').value.trim();
+  if (!shopId) return;
+  const res = await fetch(`${BASE}/api/shop/${shopId}/sessions/history`);
+  const sessions = await res.json();
+  const tbody = document.getElementById('historyTable');
+  if (!sessions.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:32px">No sessions found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = sessions.map(s => {
+    const date = new Date(s.started_at * 1000).toLocaleTimeString('en-IN');
+    const expired = s.expires_at < Date.now() / 1000;
+    return `<tr>
+      <td style="font-family:monospace;font-size:12px">${s.id}</td>
+      <td>${s.device_ip || '—'}</td>
+      <td>${date}</td>
+      <td><span class="badge ${expired ? 'badge-expired' : 'badge-active'}">${expired ? 'Expired' : 'Active'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// Auto-refresh monitor every 10s
+setInterval(() => {
+  if (document.getElementById('tab-monitor').classList.contains('active')) loadActiveSessions();
+}, 10000);
+</script>
+</body>
+</html>
